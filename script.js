@@ -63,13 +63,27 @@ document.addEventListener('DOMContentLoaded', () => {
             } catch (e) {}
         });
     }
+        // ================= PANTALLA COMPLETA (Android; en iPhone no existe) =================
+    function enterFullscreen() {
+        const el = document.documentElement;
+        const req = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (!req || document.fullscreenElement) return Promise.resolve(false);
+        return Promise.resolve(req.call(el))
+            .then(() => {
+                // Bloquea en horizontal: así ya no hace falta girar el móvil
+                screen.orientation?.lock?.('landscape').catch(() => {});
+                return true;
+            })
+            .catch(() => false);
+    }
 
     // ================= ABRIR / CERRAR LA TARJETA =================
-    if (doors && card) {
+        if (doors && card) {
         doors.addEventListener('click', () => {
-            showRotateHint();               // primero el aviso, para que arranque ya
             card.classList.add('open');
             scaleInvitation(true);
+            // Si no hay pantalla completa (iPhone), se muestra el aviso de girar
+            enterFullscreen().then((ok) => { if (!ok) showRotateHint(); });
         });
     }
 
