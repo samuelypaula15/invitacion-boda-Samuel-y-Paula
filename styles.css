@@ -48,8 +48,8 @@ body {
     font-family: 'Delicate Elegance', serif;
     color: #1a1a1a;
 
-    height: 100vh;
-    height: 100dvh;
+    position: fixed;
+    inset: 0;
 
     /* Respeta notch y barras del móvil */
     padding: env(safe-area-inset-top) env(safe-area-inset-right)
@@ -59,47 +59,14 @@ body {
     justify-content: center;
     align-items: center;
     overflow: hidden;
-    position: relative;
+    overscroll-behavior: none;
+    touch-action: manipulation;
 
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
 }
 
-/* ================= BOTÓN FLOTANTE DE MÚSICA ================= */
-.music-btn {
-    position: fixed;
-    top: calc(12px + env(safe-area-inset-top));
-    left: calc(12px + env(safe-area-inset-left));
-    width: 42px;
-    height: 42px;
-    background: #fbf9f5;
-    color: #555b4a;
-    border: 1px solid #dcd5c7;
-    border-radius: 50%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    cursor: pointer;
-    z-index: 100;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
-    transition: all 0.3s ease;
-}
-
-.music-btn .music-icon {
-    font-size: 1.1rem;
-    transition: opacity 0.3s ease;
-}
-
-.music-btn.paused {
-    opacity: 0.5;
-}
-
-.music-btn:hover {
-    background: #606c38;
-    color: #ffffff;
-    border-color: #606c38;
-}
 
 /* ================= OVERLAY ANIMADO: GIRA TU TELÉFONO ================= */
 .rotate-screen-overlay {
@@ -114,8 +81,16 @@ body {
     justify-content: center;
     align-items: center;
     opacity: 1;
-    transition: opacity 0.8s ease, visibility 0.8s ease;
+    visibility: visible;
+    transition: opacity 0.35s ease;
     cursor: pointer;
+}
+
+.rotate-screen-overlay.fade-out {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.6s ease, visibility 0s linear 0.6s;
 }
 
 @media (min-width: 769px), (orientation: landscape) {
@@ -156,7 +131,6 @@ body {
     width: 60px;
     height: 60px;
     z-index: 2;
-    animation: pulseArrow 2.2s infinite ease-in-out;
 }
 
 @keyframes pulseArrow {
@@ -176,7 +150,6 @@ body {
     align-items: center;
     justify-content: space-between;
     padding: 6px 0;
-    animation: rotatePhoneAnim 2.2s infinite ease-in-out;
 }
 
 .phone-speaker {
@@ -204,6 +177,14 @@ body {
     0%, 15% { transform: rotate(0deg); }
     55%, 85% { transform: rotate(-90deg); }
     100% { transform: rotate(0deg); }
+}
+/* Las animaciones solo existen mientras el aviso es visible,
+   así siempre empiezan desde cero al abrir la invitación */
+.rotate-screen-overlay:not(.fade-out) .curved-arrow {
+    animation: pulseArrow 2.2s infinite ease-in-out;
+}
+.rotate-screen-overlay:not(.fade-out) .phone-icon-anim {
+    animation: rotatePhoneAnim 2.2s infinite ease-in-out;
 }
 
 .rotate-main-text {
