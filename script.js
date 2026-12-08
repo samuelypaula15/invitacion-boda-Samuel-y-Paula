@@ -2,19 +2,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const card = document.getElementById('invitationCard');
     const doors = document.getElementById('gatefoldDoors');
     const wrapper = document.querySelector('.invitation-wrapper');
-    const bgMusic = document.getElementById('bgMusic');
-    const musicBtn = document.getElementById('musicBtn');
     const rotateOverlay = document.getElementById('rotateScreenOverlay');
-    let isMusicPlaying = false;
     let hintTimer;
 
     // ================= ESCALADO ADAPTATIVO =================
-    function scaleInvitation() {
+    // animate = true solo al abrir/cerrar; al redimensionar o girar no se anima
+    function scaleInvitation(animate = false) {
         if (!card || !wrapper) return;
 
-        const cs = getComputedStyle(document.body);
-        const availW = window.innerWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-        const availH = window.innerHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+        const body = document.body;
+        const cs = getComputedStyle(body);
+        const availW = body.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        const availH = body.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+        if (availW <= 0 || availH <= 0) return;
 
         // Cerrada solo se ve la portada (50 %); abierta, el tríptico completo
         const contentW = card.classList.contains('open') ? 900 : 450;
@@ -27,9 +27,15 @@ document.addEventListener('DOMContentLoaded', () => {
             1.4
         );
 
+        if (!animate) card.style.transition = 'none';
         card.style.transform = `scale(${scale})`;
         wrapper.style.width = `${contentW * scale}px`;
         wrapper.style.height = `${contentH * scale}px`;
+
+        if (!animate) {
+            void card.offsetWidth;          // fuerza el reflow sin animación
+            card.style.transition = '';     // restaura la transición del CSS
+        }
     }
 
     // ================= AVISO DE GIRAR (solo al abrir, en vertical y móvil) =================
@@ -37,8 +43,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!rotateOverlay) return;
         const portrait = window.matchMedia('(orientation: portrait)').matches;
         if (!portrait || window.innerWidth > 768) return;
-        rotateOverlay.classList.remove('fade-out');
+
         clearTimeout(hintTimer);
+        rotateOverlay.classList.remove('fade-out');   // las animaciones arrancan desde 0 aquí
         hintTimer = setTimeout(() => rotateOverlay.classList.add('fade-out'), 3500);
     }
 
@@ -57,19 +64,12 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // ================= ABRIR / CERRAR LA TARJETA + MÚSICA =================
+    // ================= ABRIR / CERRAR LA TARJETA =================
     if (doors && card) {
         doors.addEventListener('click', () => {
+            showRotateHint();               // primero el aviso, para que arranque ya
             card.classList.add('open');
-            scaleInvitation();
-            showRotateHint();
-
-            if (bgMusic) {
-                bgMusic.play().then(() => {
-                    isMusicPlaying = true;
-                    musicBtn?.classList.remove('paused');
-                }).catch(() => {});
-            }
+            scaleInvitation(true);
         });
     }
 
@@ -78,36 +78,32 @@ document.addEventListener('DOMContentLoaded', () => {
         panelCenter.addEventListener('click', (e) => {
             // No cerrar si se pulsa el enlace del mapa
             if (e.target.closest('a')) return;
-            card.classList.remove('open');
             hideRotateHint();
-            scaleInvitation();
+            card.classList.remove('open');
+            scaleInvitation(true);
         });
     }
 
-    // ================= BOTÓN DE MÚSICA =================
-    if (musicBtn && bgMusic) {
-        musicBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (isMusicPlaying) {
-                bgMusic.pause();
-                isMusicPlaying = false;
-                musicBtn.classList.add('paused');
-            } else {
-                bgMusic.play().then(() => {
-                    isMusicPlaying = true;
-                    musicBtn.classList.remove('paused');
-                }).catch(() => {});
-            }
-        });
-    }
+    // ================= REDIMENSIÓN / GIRO / PANTALLA COMPLETA =================
+    let rafId;
+    const rescale = () => {
+        cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(() => scaleInvitation(false));
+    };
 
-    // ================= REDIMENSIÓN / GIRO DE PANTALLA =================
-    window.addEventListener('resize', scaleInvitation);
+    if ('ResizeObserver' in window) {
+        new ResizeObserver(rescale).observe(document.body);
+    }
+    window.addEventListener('resize', rescale);
+    window.addEventListener('fullscreenchange', rescale);
+    window.addEventListener('webkitfullscreenchange', rescale);
+    window.visualViewport?.addEventListener('resize', rescale);
+
     window.addEventListener('orientationchange', () => {
         hideRotateHint();
-        setTimeout(scaleInvitation, 150);
-        setTimeout(scaleInvitation, 500); // Safari a veces tarda en dar el tamaño final
+        rescale();
+        setTimeout(rescale, 300);   // red de seguridad para Safari
     });
 
-    scaleInvitation();
+    scaleInvitation(false);
 });
